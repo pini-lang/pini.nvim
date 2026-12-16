@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: smoke (Neovim ${{ matrix.neovim }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: ['0.12.0', '0.13.0']
+    env:
+      PINI_GRAMMAR_DIR: ${{ github.workspace }}/deps/tree-sitter-pini
+      PINI_BOOTSTRAP_DIR: ${{ github.workspace }}/deps/pini-bootstrap
+      PINI_SWIFT_DIR: ${{ github.workspace }}/deps/pini-swift
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout grammar and corpus repositories
+        run: |
+          mkdir -p deps
+          git clone --depth 1 https://github.com/pini-lang/tree-sitter-pini.git deps/tree-sitter-pini
+          git clone --depth 1 https://github.com/pini-lang/pini-bootstrap.git deps/pini-bootstrap
+          git clone --depth 1 https://github.com/pini-lang/pini-swift.git deps/pini-swift
+      - uses: tree-sitter/setup-action/cli@v2
+        with:
+          tree-sitter-ref: v0.27.3
+      - name: Setup Neovim
+        run: |
+          url="https://github.com/neovim/neovim/releases/download/v${{ matrix.neovim }}/nvim-linux-x86_64.tar.gz"
+          curl -fsSL "$url" -o /tmp/nvim.tar.gz
+          mkdir -p "$RUNNER_TEMP/nvim"
+          tar -xzf /tmp/nvim.tar.gz -C "$RUNNER_TEMP/nvim" --strip-components=1
+          echo "$RUNNER_TEMP/nvim/bin" >> "$GITHUB_PATH"
+      - name: Stub pini-lsp for health check
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\nexit 0\n' > "$RUNNER_TEMP/bin/pini-lsp"
+          chmod +x "$RUNNER_TEMP/bin/pini-lsp"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Sync check for upstream LSP config
+        run: diff -u lsp/pini_lsp.lua upstream/nvim-lspconfig/pini_lsp.lua
+      - name: Smoke
+        run: bash scripts/smoke.sh
+      - name: Corpus smoke
+        run: bash scripts/corpus_smoke.sh
+
+  treesitter-indent:
+    name: nvim-treesitter indent hook (Neovim 0.13)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      PINI_GRAMMAR_DIR: ${{ github.workspace }}/deps/tree-sitter-pini
+      PINI_TREESITTER_DIR: ${{ github.workspace }}/deps/nvim-treesitter
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout grammar and nvim-treesitter main
+        run: |
+          mkdir -p deps
+          git clone --depth 1 https://github.com/pini-lang/tree-sitter-pini.git deps/tree-sitter-pini
+          git clone --depth 1 https://github.com/nvim-treesitter/nvim-treesitter.git deps/nvim-treesitter
+      - uses: tree-sitter/setup-action/cli@v2
+        with:
+          tree-sitter-ref: v0.27.3
+      - name: Setup Neovim
+        run: |
+          url="https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86_64.tar.gz"
+          curl -fsSL "$url" -o /tmp/nvim.tar.gz
+          mkdir -p "$RUNNER_TEMP/nvim"
+          tar -xzf /tmp/nvim.tar.gz -C "$RUNNER_TEMP/nvim" --strip-components=1
+          echo "$RUNNER_TEMP/nvim/bin" >> "$GITHUB_PATH"
+      - name: Indent hook smoke
+        run: |
+          (cd "$PINI_GRAMMAR_DIR" && tree-sitter build --output parser/pini.so)
+          nvim --headless -u NONE -l tests/ts_indent_smoke.lua

@@ -7,9 +7,12 @@ requests needed by the plugin smoke test.
 """
 
 import json
+import os
 import sys
+import time
 
 LOG = sys.argv[1]
+DELAY_MS = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 
 
 def read_message():
@@ -69,6 +72,36 @@ def main():
             write_message({"jsonrpc": "2.0", "id": msg_id, "result": None})
         elif method == "exit":
             return
+        elif method == "workspace/executeCommand" and msg_id is not None:
+            params = message.get("params") or {}
+            if params.get("command") == "pini.rebuildIndex":
+                if DELAY_MS > 0:
+                    time.sleep(DELAY_MS / 1000.0)
+                if os.path.exists(LOG + ".fail"):
+                    write_message(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": msg_id,
+                            "error": {"code": -32603, "message": "模拟索引失败"},
+                        }
+                    )
+                else:
+                    write_message(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": msg_id,
+                            "result": {
+                                "command": "pini.rebuildIndex",
+                                "revision": 3,
+                                "units": 2,
+                                "symbols": 7,
+                                "elapsedMs": 12,
+                                "profile": {"totalMs": 12, "cachedUnits": 0, "stages": []},
+                            },
+                        }
+                    )
+            else:
+                write_message({"jsonrpc": "2.0", "id": msg_id, "result": None})
         elif msg_id is not None:
             if method in ("textDocument/semanticTokens/full", "textDocument/semanticTokens/range"):
                 write_message({"jsonrpc": "2.0", "id": msg_id, "result": {"data": []}})
