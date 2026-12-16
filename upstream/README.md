@@ -16,7 +16,7 @@
 
 - 语法仓 `tree-sitter-pini` 已具备：GitHub 托管；`src/parser.c` 支持最新 ABI 且与 `grammar.js` 同提交；`src/scanner.c` 为 C99 外部扫描器；reference 查询 `queries/highlights.scm` 可加载；`tree-sitter generate`、`tree-sitter test` 与 413 个合法语料门禁通过。
 - 语法仓提交 PR 前按 `nvim-treesitter` 准入要求补齐：上游可复用工作流作业（`tree-sitter/parser-test-action`、`tree-sitter/parse-action`、`tree-sitter/fuzz-action`）与 `ts_query_ls check -f queries/` 查询校验。
-- 插件仓 `pini.nvim`：`scripts/smoke.sh` 与 `scripts/corpus_smoke.sh` 在 Neovim 0.12、0.13 的 CI 全部通过；`scripts/smoke.sh` 内置缺 parser 正对照、`tests/corpus_smoke.lua` 内置坏语法正对照并按预期失败；`lsp/pini_lsp.lua` 与 `upstream/nvim-lspconfig/pini_lsp.lua` 的 `diff -u` 为空。
+- 插件仓 `pini.nvim`：`scripts/smoke.sh` 与 `scripts/corpus_smoke.sh` 在最新环境 Neovim 0.13.0 的 CI 全部通过；`scripts/smoke.sh` 内置缺 parser 正对照、`tests/corpus_smoke.lua` 内置坏语法正对照并按预期失败；`lsp/pini_lsp.lua` 与 `upstream/nvim-lspconfig/pini_lsp.lua` 的 `diff -u` 为空。
 - 命令与配置契约定版：配置键 `pini.autoIndex`（缺省 `false`）与 `pini.profile`（缺省 `true`）；命令 `pini.rebuildIndex` 回执含 `units`、`symbols`、`elapsedMs`、`profile`；语义高亮在 `pini_lsp` 附着时默认关闭。
 - 准入条件：`nvim-lspconfig` 要求服务器仓库至少 100 stars 或有活跃用户证据；未达标前材料保持就绪，不提交 PR。
 

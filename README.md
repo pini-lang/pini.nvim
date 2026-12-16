@@ -24,7 +24,7 @@ Pini 语言的 Neovim 插件：`.pini` 文件类型识别、tree-sitter 高亮�
 
 ## 安装与启用
 
-要求 Neovim 0.12+、`pini-lsp` 可执行文件在 `PATH`（或覆盖 `cmd`），以及 `pini` parser。
+要求 Neovim 0.13+、`pini-lsp` 可执行文件在 `PATH`（或覆盖 `cmd`），以及 `pini` parser。
 
 1. 把插件仓放进 Neovim 的 `runtimepath`，并启用 LSP 配置：
    ```lua
@@ -45,7 +45,7 @@ Pini 语言的 Neovim 插件：`.pini` 文件类型识别、tree-sitter 高亮�
 
 ### 安装体检与故障排查
 
-`:checkhealth pini` 依次检查：Neovim 版本（0.12+）、`pini` parser 可加载性与合法样例解析、四类查询加载、`lsp/pini_lsp.lua` 与命令字段、`pini-lsp` 可执行文件、`PiniRebuildIndex`/`PiniSemanticTokens` 命令、语义高亮开关模块、Linux 监视根目录与失败记录、可选 `nvim-treesitter`。
+`:checkhealth pini` 依次检查：Neovim 版本（0.13+）、`pini` parser 可加载性与合法样例解析、四类查询加载、`lsp/pini_lsp.lua` 与命令字段、`pini-lsp` 可执行文件、`PiniRebuildIndex`/`PiniSemanticTokens` 命令、语义高亮开关模块、Linux 监视根目录与失败记录、可选 `nvim-treesitter`。
 
 - 缺 parser：按报告提示在 `tree-sitter-pini` 执行 `tree-sitter build --output parser/pini.so` 并把该仓加入 `runtimepath`，或收录后 `:TSInstall pini`。
 - 缺查询：确认 `pini.nvim` 在 `runtimepath` 中且 `queries/pini/*.scm` 未被屏蔽。
@@ -61,7 +61,7 @@ tree-sitter 高亮是主线，`pini_lsp` 附着缓冲区时默认关闭内置语
 :PiniSemanticTokens toggle
 ```
 
-开关偏好记在缓冲区变量 `pini_semantic_tokens`；Lua 侧可用 `require('pini').semantic_tokens().enable(bufnr)` / `disable(bufnr)` / `toggle(bufnr)` / `is_enabled(bufnr)`。Neovim 0.13 走按缓冲区能力过滤，Neovim 0.12 回退到按客户端能力表切换，两边行为一致。
+开关偏好记在缓冲区变量 `pini_semantic_tokens`；Lua 侧可用 `require('pini').semantic_tokens().enable(bufnr)` / `disable(bufnr)` / `toggle(bufnr)` / `is_enabled(bufnr)`。开关走 Neovim 0.13 的按缓冲区能力过滤，不保留旧版能力表切换分支。
 
 ### 显式索引交互
 
@@ -81,7 +81,7 @@ require('pini').setup({ rebuild_timeout_ms = 600000 })
 
 ### Linux 文件监视兜底
 
-Neovim 0.12+ 的内置客户端只在 macOS 与 Windows 声明 `workspace.didChangeWatchedFiles` 动态登记；Linux 上 `pini_lsp` 附着缓冲区时由本插件自动按客户端根目录启动递归监视，监视 `.pini` 与 `pini.toml`（跳过 `.git`、`.hg`、`.svn`、`.build`、`.cache`、`node_modules`、`dist`），事件经 100ms 合并后只向根目录匹配的 `pini_lsp` 客户端补发 `workspace/didChangeWatchedFiles`。新建子目录内的 `.pini` 文件、删除目录与其中的已知文件、停止/退出时的句柄清理均已覆盖；监视启动失败（目录不存在、句柄耗尽等）记录告警到 `:checkhealth pini` 与 `require('pini').watch().errors()`，不抛错并保留手动 `:PiniRebuildIndex` 降级路径。其他平台不启动这层监视。
+Neovim 0.13 的内置客户端只在 macOS 与 Windows 声明 `workspace.didChangeWatchedFiles` 动态登记；Linux 上 `pini_lsp` 附着缓冲区时由本插件自动按客户端根目录启动递归监视，监视 `.pini` 与 `pini.toml`（跳过 `.git`、`.hg`、`.svn`、`.build`、`.cache`、`node_modules`、`dist`），事件经 100ms 合并后只向根目录匹配的 `pini_lsp` 客户端补发 `workspace/didChangeWatchedFiles`。新建子目录内的 `.pini` 文件、删除目录与其中的已知文件、停止/退出时的句柄清理均已覆盖；监视启动失败（目录不存在、句柄耗尽等）记录告警到 `:checkhealth pini` 与 `require('pini').watch().errors()`，不抛错并保留手动 `:PiniRebuildIndex` 降级路径。其他平台不启动这层监视。
 
 ### 服务端配置
 
@@ -101,4 +101,4 @@ bash scripts/corpus_smoke.sh   # 语料级冒烟：需 pini-bootstrap 与 pini-s
 - 快速冒烟：高亮捕获与四类查询；语义高亮默认关闭与按缓冲区开关、文件监视事件送达；索引成功回执、防重入、超时与失败；监视自动启动、子目录、排除目录、多根路由、停止清理与失败降级；`checkhealth pini` 完整环境通过与缺失环境修复提示；缺 parser 正对照必须失败。
 - 语料级冒烟：不启动 `pini-lsp`，遍历 13 例 legal/pass 用例源文件、70 个 `pini-swift/examples` 顶层示例与自举仓源文件共 413 个合法文件，逐个检查文件类型、高亮器挂载、无 ERROR/MISSING，并在代表文件核对折叠层级与高亮捕获；内置坏语法正对照必须报 ERROR；本地耗时约 2 秒，脚本预算 120 秒（`PINI_SMOKE_MAX_SECONDS` 可调）。语料目录用 `PINI_BOOTSTRAP_DIR`、`PINI_SWIFT_DIR` 指定，语法仓用 `PINI_GRAMMAR_DIR` 指定。
 
-CI（`.github/workflows/ci.yml`）在 Ubuntu 上以 Neovim 0.12.0 与 0.13.0 双版本跑上述两套脚本，并覆盖 Linux 自动监视路径；另有可选的 `nvim-treesitter` 缩进接线作业（失败不阻塞主矩阵）。上游收录材料与维护边界见 `upstream/README.md`。
+CI（`.github/workflows/ci.yml`）在 Ubuntu 上以最新环境 Neovim 0.13.0 与 tree-sitter-cli 0.27.3 跑上述两套脚本，并覆盖 Linux 自动监视路径；另有可选的 `nvim-treesitter` 缩进接线作业（失败不阻塞主作业）。上游收录材料与维护边界见 `upstream/README.md`。

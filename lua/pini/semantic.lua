@@ -1,5 +1,5 @@
 -- 语义高亮开关：Pini 以 tree-sitter 高亮为主，接入 pini-lsp 时默认关闭内置语义记号。
--- 每个缓冲区用 `pini_semantic_tokens` 记偏好，用户可按缓冲区开启或关闭。
+-- 每个缓冲区用 `pini_semantic_tokens` 记偏好，按缓冲区能力过滤切换。
 local M = {}
 
 local VAR = 'pini_semantic_tokens'
@@ -11,48 +11,11 @@ local function resolve_bufnr(bufnr)
   return bufnr
 end
 
-local function is_pini_client(client)
-  return client ~= nil and (client.name == 'pini_lsp' or client.name == 'pini-lsp')
-end
-
-local function apply_per_buffer(bufnr, enabled)
-  vim.lsp.semantic_tokens.enable(enabled, { bufnr = bufnr })
-end
-
-local function apply_legacy(bufnr, enabled)
-  for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-    if is_pini_client(client) then
-      local provider = client.server_capabilities.semanticTokensProvider
-      if enabled then
-        if provider == nil and client._pini_semantic_provider ~= nil then
-          client.server_capabilities.semanticTokensProvider = client._pini_semantic_provider
-          client._pini_semantic_provider = nil
-        end
-        if vim.lsp.semantic_tokens.start and client.server_capabilities.semanticTokensProvider ~= nil then
-          pcall(vim.lsp.semantic_tokens.start, bufnr, client.id)
-        end
-      else
-        if provider ~= nil then
-          client._pini_semantic_provider = provider
-          client.server_capabilities.semanticTokensProvider = nil
-        end
-        if vim.lsp.semantic_tokens.stop then
-          pcall(vim.lsp.semantic_tokens.stop, bufnr, client.id)
-        end
-      end
-    end
-  end
-end
-
 local function apply(bufnr, enabled)
   if vim.lsp.semantic_tokens == nil then
     return
   end
-  if vim.lsp._capability ~= nil then
-    apply_per_buffer(bufnr, enabled)
-  else
-    apply_legacy(bufnr, enabled)
-  end
+  vim.lsp.semantic_tokens.enable(enabled, { bufnr = bufnr })
 end
 
 --- 缓冲区是否启用了语义高亮；缺省关闭。

@@ -9,10 +9,10 @@ end
 local function check_neovim(h)
   local version = vim.version()
   local text = string.format('%d.%d.%d', version.major, version.minor, version.patch)
-  if vim.fn.has('nvim-0.12') == 1 then
-    h.ok('Neovim ' .. text .. ' 满足 0.12+ 要求')
+  if vim.fn.has('nvim-0.13') == 1 then
+    h.ok('Neovim ' .. text .. ' 满足 0.13+ 要求')
   else
-    h.error('Neovim ' .. text .. ' 低于 0.12', '升级到 Neovim 0.12 或 0.13')
+    h.error('Neovim ' .. text .. ' 低于 0.13', '升级到 Neovim 0.13 或更新版本')
   end
 end
 
@@ -78,7 +78,7 @@ local function check_lsp_config(h)
   end)
   if not ok or type(cfg) ~= 'table' then
     h.error('未发现 lsp/pini_lsp.lua 配置', {
-      '确认 pini.nvim 在 runtimepath 中，Neovim 0.11+ 会按 lsp/<name>.lua 发现配置',
+      '确认 pini.nvim 在 runtimepath 中，Neovim 会按 lsp/<name>.lua 发现配置',
       '在 init.lua 中执行 vim.lsp.enable("pini_lsp")',
     })
     return
@@ -137,7 +137,7 @@ end
 
 local function check_semantic(h)
   if vim.lsp.semantic_tokens == nil then
-    h.error('Neovim 缺少 vim.lsp.semantic_tokens', '升级到 Neovim 0.12+')
+    h.error('Neovim 缺少 vim.lsp.semantic_tokens', '升级到 Neovim 0.13+')
     return
   end
   local ok, semantic = pcall(require, 'pini.semantic')
