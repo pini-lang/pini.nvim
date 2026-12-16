@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/smoke.sh — headless Neovim 冒烟：构建 parser 后跑高亮查询与插件功能两套用例。
+# scripts/smoke.sh — headless Neovim 快速冒烟：构建 parser 后跑高亮、插件、索引、监视与健康检查用例。
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,5 +22,27 @@ fi
     echo "行不通  parser 构建失败" >&2
     exit 1
 }
-PINI_GRAMMAR_DIR="$grammar" nvim --headless -u NONE -l "$root/tests/highlight_smoke.lua" || exit 1
-PINI_GRAMMAR_DIR="$grammar" nvim --headless -u NONE -l "$root/tests/plugin_smoke.lua" || exit 1
+
+run_case() {
+    local script="$1"
+    shift
+    env "$@" PINI_GRAMMAR_DIR="$grammar" nvim --headless -u NONE -l "$root/tests/$script" || exit 1
+}
+
+run_case highlight_smoke.lua
+run_case plugin_smoke.lua
+run_case rebuild_smoke.lua
+run_case watch_smoke.lua
+PINI_HEALTH_MODE=full nvim --headless -u NONE -l "$root/tests/health_smoke.lua" || exit 1
+PINI_HEALTH_MODE=missing nvim --headless -u NONE -l "$root/tests/health_smoke.lua" || exit 1
+
+# 正对照：缺 parser 时语料冒烟必须失败，避免冒烟在解析器缺失时误报通过。
+neg_list="$(mktemp)"
+trap 'rm -f "$neg_list"' EXIT
+printf '%s\n' "$root/tests/fixtures/sample.pini" > "$neg_list"
+if PINI_GRAMMAR_DIR="$root/tests/missing-parser" PINI_CORPUS_LIST="$neg_list" \
+    nvim --headless -u NONE -l "$root/tests/corpus_smoke.lua" >/dev/null 2>&1; then
+    echo "行不通  缺 parser 时语料冒烟未失败" >&2
+    exit 1
+fi
+echo "通过  缺 parser 正对照：语料冒烟按预期失败"

@@ -167,9 +167,53 @@ if count_semantic_requests() ~= after_off then
   fail('semantic-disable', '关闭后仍发出语义记号请求')
 end
 
--- 文件监视兜底：外部改盘经合并队列补发 workspace/didChangeWatchedFiles。
+-- 进度钩子：合成 LspProgress 事件后状态栏文本出现进度，end 后清空。
+local pini = require('pini')
+if pini.progress_status() ~= '' then
+  fail('progress-idle', '无进度时状态栏文本应为空：' .. pini.progress_status())
+end
+vim.api.nvim_exec_autocmds('LspProgress', {
+  pattern = 'begin',
+  modeline = false,
+  data = {
+    client_id = client.id,
+    params = { token = 'pini/index', value = { kind = 'begin', title = 'Pini 索引', percentage = 20 } },
+  },
+})
+if pini.progress_status():find('Pini 索引', 1, true) == nil or pini.progress_status():find('20%', 1, true) == nil then
+  fail('progress-begin', 'begin 事件未进入状态栏文本：' .. pini.progress_status())
+end
+vim.api.nvim_exec_autocmds('LspProgress', {
+  pattern = 'report',
+  modeline = false,
+  data = {
+    client_id = client.id,
+    params = { token = 'pini/index', value = { kind = 'report', percentage = 60 } },
+  },
+})
+if pini.progress_status():find('60%', 1, true) == nil then
+  fail('progress-report', 'report 事件未更新进度文本：' .. pini.progress_status())
+end
+vim.api.nvim_exec_autocmds('LspProgress', {
+  pattern = 'end',
+  modeline = false,
+  data = { client_id = client.id, params = { token = 'pini/index', value = { kind = 'end' } } },
+})
+if pini.progress_status() ~= '' then
+  fail('progress-end', 'end 事件未清空进度文本：' .. pini.progress_status())
+end
+
+-- 文件监视兜底：Linux 上由 LspAttach 自动起监视；其他平台用 force 在测试中启动。
 local watch = require('pini').watch()
-watch.start(work, { force = true })
+if watch.platform_enabled() then
+  if not wait_until(1000, function()
+    return watch.is_watching(work)
+  end) then
+    fail('watch-auto', 'Linux 上 LspAttach 未自动启动监视：' .. vim.inspect(watch.watched_roots()))
+  end
+else
+  watch.start(work, { force = true })
+end
 if not watch.is_watching(work) then
   fail('watch-start', '根目录未被监视')
 end
@@ -213,6 +257,9 @@ end) then
   fail('watch-manifest', '清单文件变更未送达：' .. vim.inspect(latest_watch_changes()))
 end
 watch.stop(work)
+if watch.is_watching(work) then
+  fail('watch-stop', '停止后仍在监视根目录')
+end
 vim.fn.delete(work, 'rf')
 
 print('通过  Neovim 插件冒烟：语义高亮默认关闭与开关、Linux 文件监视兜底事件送达')
