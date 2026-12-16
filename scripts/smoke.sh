@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/smoke.sh — headless Neovim 冒烟：构建 parser 后加载插件与四类查询核对捕获。
+# scripts/smoke.sh — headless Neovim 冒烟：构建 parser 后跑高亮查询与插件功能两套用例。
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,4 +22,5 @@ fi
     echo "行不通  parser 构建失败" >&2
     exit 1
 }
-PINI_GRAMMAR_DIR="$grammar" nvim --headless -u NONE -l "$root/tests/highlight_smoke.lua"
+PINI_GRAMMAR_DIR="$grammar" nvim --headless -u NONE -l "$root/tests/highlight_smoke.lua" || exit 1
+PINI_GRAMMAR_DIR="$grammar" nvim --headless -u NONE -l "$root/tests/plugin_smoke.lua" || exit 1
