@@ -85,7 +85,7 @@ Neovim 0.13 的内置客户端只在 macOS 与 Windows 声明 `workspace.didChan
 
 ### 服务端配置
 
-`pini-lsp` 接受 `pini` 配置节下的布尔开关 `autoIndex`（缺省 `false`：打开与编辑只标脏并推语法诊断，不自动跑全量索引，可经 `workspace/executeCommand` 的 `pini.rebuildIndex` 显式触发）与 `profile`（缺省 `true`：记录刷新各阶段耗时并在重建命令回执里返回）。
+`pini-lsp` 接受 `pini` 配置节下的布尔开关 `autoIndex`（缺省 `false`：打开与编辑只标脏并推语法诊断，不自动跑全量索引，可经 `workspace/executeCommand` 的 `pini.rebuildIndex` 显式触发）、`profile`（缺省 `true`：记录刷新各阶段耗时并在重建命令回执里返回）、`cache`（缺省 `true`：索引完成时把工作区索引写入磁盘缓存，二次启动在重建前先服务工作区符号、定义与引用）与 `cacheDir`（缺省空：落工作区 `.build/lsp-cache/`；相对路径按工作区根拼接，绝对路径直用）。缓存目录按格式号与编译器源码摘要分版本，损坏或截断的清单与残留临时文件会被弃用并在下次索引重建覆盖。
 
 ### 可选增强
 

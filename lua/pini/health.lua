@@ -116,6 +116,10 @@ local function check_lsp_config(h)
         .. tostring(settings.autoIndex)
         .. '，profile='
         .. tostring(settings.profile)
+        .. '，cache='
+        .. tostring(settings.cache)
+        .. '，cacheDir='
+        .. tostring(settings.cacheDir)
     )
   else
     h.warn('pini_lsp.settings.pini 未配置', '服务端缺省 autoIndex=false、profile=true；需要自动索引时再显式开启')
