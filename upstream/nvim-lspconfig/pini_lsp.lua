@@ -13,6 +13,8 @@ return {
     pini = {
       autoIndex = false,
       profile = true,
+      cache = true,
+      cacheDir = '',
     },
   },
 }

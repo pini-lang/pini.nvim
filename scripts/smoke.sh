@@ -29,6 +29,13 @@ run_case() {
     env "$@" PINI_GRAMMAR_DIR="$grammar" nvim --headless -u NONE -l "$root/tests/$script" || exit 1
 }
 
+# 配置一致性：lsp/ 默认设置与上游 nvim-lspconfig 副本必须逐字一致，漂移先红。
+if ! diff -u "$root/lsp/pini_lsp.lua" "$root/upstream/nvim-lspconfig/pini_lsp.lua" >/dev/null; then
+    echo "行不通  lsp/pini_lsp.lua 与 upstream/nvim-lspconfig/pini_lsp.lua 不一致" >&2
+    exit 1
+fi
+echo "通过  配置一致性：lsp/pini_lsp.lua 与上游副本逐字一致"
+
 run_case highlight_smoke.lua
 run_case plugin_smoke.lua
 run_case rebuild_smoke.lua

@@ -71,13 +71,13 @@ tree-sitter 高亮是主线，`pini_lsp` 附着缓冲区时默认关闭内置语
 :PiniRebuildIndex
 ```
 
-命令向已附着的 `pini_lsp` 客户端发送 `workspace/executeCommand` 的 `pini.rebuildIndex`，完成后提示单元数、符号数与耗时。请求在途期间重复触发只提示「索引正在执行中，忽略重复请求」，不并发堆积；超时或服务端报错会给出可读提示并清除在途状态。超时时间可在 `init.lua` 配置（缺省 600000 ms，覆盖 329 秒级全量索引）：
+命令向已附着的 `pini_lsp` 客户端发送 `workspace/executeCommand` 的 `pini.rebuildIndex`，完成后提示单元数、符号数与耗时。请求在途期间重复触发只提示「索引正在执行中，忽略重复请求」，不并发堆积；超时或服务端报错会给出可读提示并清除在途状态。超时时间可在 `init.lua` 配置（缺省 600000 ms，覆盖分钟级全量索引）：
 
 ```lua
 require('pini').setup({ rebuild_timeout_ms = 600000 })
 ```
 
-重建期间服务端仍为单线程同步执行；打开与编辑只标脏并推语法诊断，语义请求在快照未就绪期间快速降级为空结果。进度钩子已监听 `LspProgress` 并把状态整理成状态栏文本：`require('pini').progress().statusline()` 或 `require('pini').progress_status()`，无进度时返回空串；服务端 `$/progress` 落地后即生效，无需第三方状态栏依赖。
+重建走进程内后台任务：主循环在索引期间继续读输入，打开、编辑与只读语义请求不排队等待；打开与编辑只标脏并推语法诊断，语义请求在快照未就绪时快速降级，脏期间只读语义读上一份快照，补全在未就绪时回退文档记号与关键字。`$/progress` 经 workDoneProgress 创建与 begin/report/end 上报，进度钩子把状态整理成状态栏文本：`require('pini').progress().statusline()` 或 `require('pini').progress_status()`，无进度时返回空串，无需第三方状态栏依赖。`$/cancelRequest` 命中在途索引命令编号时在检查点取消任务并保留旧快照；索引期间输入代次变化时过期结果被舍弃、保留脏标记，开启 `autoIndex` 时会再排一轮。
 
 ### Linux 文件监视兜底
 
@@ -86,6 +86,14 @@ Neovim 0.13 的内置客户端只在 macOS 与 Windows 声明 `workspace.didChan
 ### 服务端配置
 
 `pini-lsp` 接受 `pini` 配置节下的布尔开关 `autoIndex`（缺省 `false`：打开与编辑只标脏并推语法诊断，不自动跑全量索引，可经 `workspace/executeCommand` 的 `pini.rebuildIndex` 显式触发）、`profile`（缺省 `true`：记录刷新各阶段耗时并在重建命令回执里返回）、`cache`（缺省 `true`：索引完成时把工作区索引写入磁盘缓存，二次启动在重建前先服务工作区符号、定义与引用）与 `cacheDir`（缺省空：落工作区 `.build/lsp-cache/`；相对路径按工作区根拼接，绝对路径直用）。缓存目录按格式号与编译器源码摘要分版本，损坏或截断的清单与残留临时文件会被弃用并在下次索引重建覆盖。
+
+### 适配说明
+
+- 默认配置：`autoIndex = false`、`profile = true`、`cache = true`、`cacheDir = ''`。需要语义结果时执行 `:PiniRebuildIndex`；打开与编辑只标脏并推语法诊断，不会自动跑全量索引。
+- 进度与取消：`pini-lsp` 的 `$/progress` 已落地，`require('pini').progress_status()` 可直接放进状态栏；`$/cancelRequest` 命中在途 `pini.rebuildIndex` 时在检查点取消并保留上一份快照。
+- 磁盘缓存：二次启动在重建前由 `.build/lsp-cache/` 提供工作区符号、定义与引用（`workspace/symbol`、`textDocument/definition`、`textDocument/references`），与整工作区快照结果逐字一致；悬停、补全与类型语义仍需整工作区快照或缓存完成后显式重建。缓存损坏、截断或残留临时文件会弃用并在下次重建覆盖，`pini.cache = false` 可整体关闭。
+- 降级行为：快照未就绪时语义请求快速返回空结果，补全回退文档记号与关键字；拉取式诊断在未就绪或脏期间只回语法结果并更新结果编号；语法层能力（文档符号、折叠、选区、文档链接、语义记号、格式化）与语法诊断不依赖快照。
+- 上游配置副本：改动 `lsp/pini_lsp.lua` 的默认设置时须同步 `upstream/nvim-lspconfig/pini_lsp.lua`，本地 `scripts/smoke.sh` 与 CI 都做逐字比对。
 
 ### 可选增强
 
@@ -98,7 +106,7 @@ bash scripts/smoke.sh          # 快速冒烟：需 Neovim 与 tree-sitter CLI�
 bash scripts/corpus_smoke.sh   # 语料级冒烟：需 pini-bootstrap 与 pini-swift 语料目录，可用环境变量指定路径
 ```
 
-- 快速冒烟：高亮捕获与四类查询；语义高亮默认关闭与按缓冲区开关、文件监视事件送达；索引成功回执、防重入、超时与失败；监视自动启动、子目录、排除目录、多根路由、停止清理与失败降级；`checkhealth pini` 完整环境通过与缺失环境修复提示；缺 parser 正对照必须失败。
+- 快速冒烟：`lsp/pini_lsp.lua` 与 `upstream/nvim-lspconfig/pini_lsp.lua` 逐字一致；高亮捕获与四类查询；语义高亮默认关闭与按缓冲区开关、文件监视事件送达；索引成功回执、防重入、超时与失败；监视自动启动、子目录、排除目录、多根路由、停止清理与失败降级；`checkhealth pini` 完整环境通过（含 `cache`/`cacheDir` 配置提示）与缺失环境修复提示；缺 parser 正对照必须失败。
 - 语料级冒烟：不启动 `pini-lsp`，遍历 13 例 legal/pass 用例源文件、70 个 `pini-swift/examples` 顶层示例与自举仓源文件共 413 个合法文件，逐个检查文件类型、高亮器挂载、无 ERROR/MISSING，并在代表文件核对折叠层级与高亮捕获；内置坏语法正对照必须报 ERROR；本地耗时约 2 秒，脚本预算 120 秒（`PINI_SMOKE_MAX_SECONDS` 可调）。语料目录用 `PINI_BOOTSTRAP_DIR`、`PINI_SWIFT_DIR` 指定，语法仓用 `PINI_GRAMMAR_DIR` 指定。
 
 CI（`.github/workflows/ci.yml`）在 Ubuntu 上以最新环境 Neovim 0.13.0 与 tree-sitter-cli 0.27.3 跑上述两套脚本，并覆盖 Linux 自动监视路径；另有可选的 `nvim-treesitter` 缩进接线作业（失败不阻塞主作业）。上游收录材料与维护边界见 `upstream/README.md`。

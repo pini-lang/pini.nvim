@@ -1,5 +1,5 @@
--- LspProgress 事件钩子：记录 pini_lsp 的 $/progress 状态，供状态栏函数与后续进度接入使用。
--- 服务端尚未发送进度时保持空闲；事件按 (client_id, token) 合并，begin/report 更新、end 清除。
+-- LspProgress 事件钩子：记录 pini_lsp 的 $/progress 状态，供状态栏函数使用。
+-- 服务端未发送进度时保持空闲；事件按 (client_id, token) 合并，begin/report 更新、end 清除。
 local M = {}
 
 local active = {}

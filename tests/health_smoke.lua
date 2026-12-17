@@ -88,6 +88,8 @@ else
     'pini-lsp 可执行',
     ':PiniRebuildIndex 已注册',
     '语义高亮开关模块可用',
+    'cache=true',
+    'cacheDir=',
   }) do
     if output:find(expected, 1, true) == nil then
       fail('full-expected', '缺健康检查通过项「' .. expected .. '」：\n' .. output)
