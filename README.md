@@ -22,34 +22,134 @@ Pini 语言的 Neovim 插件：`.pini` 文件类型识别、tree-sitter 高亮�
 
 `queries/pini/` 四类查询已就位：`highlights.scm` 覆盖关键字、类型、函数、字段、字面量、注释与运算符；`folds.scm` 覆盖声明块、函数体、控制流与连续注释；`indents.scm` 给出 `@indent.begin` / `@indent.end` / `@indent.dedent`；`locals.scm` 给出作用域、定义与引用捕获（实验特性）。
 
-## 安装与启用
+## 手动安装
 
-要求 Neovim 0.13+、`pini-lsp` 可执行文件在 `PATH`（或覆盖 `cmd`），以及 `pini` parser。
+以下流程面向不使用插件管理器、从源码或发布包手工组装的场景。需要放到位的东西只有三样：`pini.nvim` 插件、`tree-sitter-pini` 的 parser、`pini-lsp` 可执行文件。
 
-1. 把插件仓放进 Neovim 的 `runtimepath`，并启用 LSP 配置：
-   ```lua
-   vim.opt.runtimepath:append('/path/to/pini.nvim')
-   vim.lsp.enable('pini_lsp')
-   ```
-   包管理器安装后同样执行 `vim.lsp.enable('pini_lsp')`；用户覆盖配置用 `vim.lsp.config('pini_lsp', { ... })` 或 `after/lsp/pini_lsp.lua`，优先级高于 `lsp/`。
-2. 准备 `pini-lsp`：在 `pini-bootstrap` 仓构建后，把 `.build/release/bin` 加入 `PATH`（至少有 `pini-lsp` 可执行文件）。也可在 `init.lua` 覆盖：
-   ```lua
-   vim.lsp.config('pini_lsp', { cmd = { '/path/to/pini-bootstrap/.build/release/bin/pini-lsp' } })
-   ```
-3. 准备 parser，二选一：
-   - 本地构建：在 `tree-sitter-pini` 仓执行 `tree-sitter build --output parser/pini.so`，并把该仓加入 `runtimepath`（Neovim 按 `parser/<lang>.*` 查找）。
-   - 从 nvim-treesitter 安装：收录后执行 `:TSInstall pini`。
-4. 打开 `.pini` 文件后执行 `:checkhealth pini` 核对环境；完整环境中不应出现 ERROR。
+### 前置条件
 
-`pini-lsp` 的根目录标记是 `pini.toml`；未放在工作区内的单文件由服务端按独立文件通道处理。
+- Neovim 0.13.0 或更新版本（使用内置 `vim.lsp` 与 `vim.treesitter`）。
+- `git` 与 C 编译器（`cc`/`clang`），用于编译 parser。
+- `tree-sitter` CLI 0.27.3（仅本地构建 parser 需要，版本须与 `tree-sitter-pini/package.json` 固定版本一致）。
+- `pini-lsp`（随 `pini-bootstrap` 发布包分发，或由自举仓源码构建产出）。
+
+### 1. 放置插件与语法仓
+
+选一个目录存放仓库（下文以 `~/src` 为例）：
+
+```bash
+mkdir -p ~/src
+git clone https://github.com/pini-lang/pini.nvim.git ~/src/pini.nvim
+git clone https://github.com/pini-lang/tree-sitter-pini.git ~/src/tree-sitter-pini
+```
+
+### 2. 编译 tree-sitter parser
+
+```bash
+cd ~/src/tree-sitter-pini
+tree-sitter --version   # 须为 0.27.3
+tree-sitter build --output parser/pini.so
+ls -l parser/pini.so
+```
+
+若本机 `tree-sitter` 版本不符，仓库已固定 `tree-sitter-cli` 0.27.3，可改用 `npm install && npx tree-sitter build --output parser/pini.so`。
+
+`parser/pini.so` 是构建产物（已被 `.gitignore` 忽略）。Neovim 按 `parser/pini.*` 在 `runtimepath` 里查找，二选一：
+
+- 方式 A：把 `~/src/tree-sitter-pini` 一起加入 `runtimepath`（第 4 步的配置默认采用此方式）。
+- 方式 B：拷到 Neovim 用户运行时目录，之后不必再把语法仓加入 `runtimepath`：
+  ```bash
+  mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/parser"
+  cp parser/pini.so "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/parser/pini.so"
+  ```
+
+### 3. 准备 pini-lsp
+
+任选其一：
+
+- 发布包：下载 `pini-<三元组>.tar.gz`，解压到前缀目录（例如 `~/.local`），确认 `bin/pini-lsp`、`lib/libPiniRuntime*` 与 `stdlib/` 位于同一前缀下：
+  ```bash
+  tar -xzf pini-<三元组>.tar.gz -C "$HOME/.local"
+  "$HOME/.local/bin/pini-lsp" --version
+  ```
+- 源码构建：需要 Swift 6.4（只用于编译宿主种子）：
+  ```bash
+  git clone https://github.com/pini-lang/pini-bootstrap.git ~/src/pini-bootstrap
+  cd ~/src/pini-bootstrap
+  bash tools/seed.sh                                  # 取回并构建宿主种子
+  bash tools/build.sh                                 # 构建自举工作区，产物在 .build/release/
+  bash tools/install.sh --prefix "$HOME/.local"       # 安装 pini、pini-lsp、libPiniRuntime 与 stdlib
+  "$HOME/.local/bin/pini-lsp" --version
+  ```
+
+构建树内的 `.build/release/bin/pini-lsp` 也可直接运行（同级的 `libPiniRuntime` 会被自动找到），但换目录或搬迁后需保留前缀布局，建议经 `tools/install.sh` 安装。
+
+把 `pini-lsp` 所在目录加入 `PATH`：
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+也可以不改 `PATH`，在第 4 步用 `cmd` 指向绝对路径。
+
+### 4. 配置 Neovim
+
+在 `~/.config/nvim/init.lua` 中加入：
+
+```lua
+-- 插件与语法仓进入 runtimepath（采用第 2 步方式 B 拷贝 parser 时，第二行可省）
+vim.opt.runtimepath:append(vim.fn.expand('~/src/pini.nvim'))
+vim.opt.runtimepath:append(vim.fn.expand('~/src/tree-sitter-pini'))
+
+-- 若 pini-lsp 不在 PATH，覆盖默认命令（须在 vim.lsp.enable 之前执行）
+-- vim.lsp.config('pini_lsp', { cmd = { vim.fn.expand('~/src/pini-bootstrap/.build/release/bin/pini-lsp') } })
+
+-- 启用插件的 lsp/pini_lsp.lua 配置
+vim.lsp.enable('pini_lsp')
+```
+
+- `plugin/pini.lua` 加载时会自动调用 `require('pini').setup()`，无需手工 setup；需要调整索引超时等选项时再在 `init.lua` 里调用 `require('pini').setup({ rebuild_timeout_ms = 600000 })`。
+- 用户覆盖配置用 `vim.lsp.config('pini_lsp', { ... })` 或 `after/lsp/pini_lsp.lua`，优先级高于插件的 `lsp/pini_lsp.lua`。
+- `pini-lsp` 的根目录标记是 `pini.toml`；未放在工作区内的单文件由服务端按独立文件通道处理。
+- 也可不写前两行 `runtimepath`，改把两个仓库放进 Neovim 原生包目录（启动时自动加载，仍需 `vim.lsp.enable('pini_lsp')`）：
+  ```bash
+  mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/pini/start"
+  git clone https://github.com/pini-lang/pini.nvim.git "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/pini/start/pini.nvim"
+  git clone https://github.com/pini-lang/tree-sitter-pini.git "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/pini/start/tree-sitter-pini"
+  cd "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/pini/start/tree-sitter-pini" && tree-sitter build --output parser/pini.so
+  ```
+
+### 5. 验证安装
+
+打开一个带 `pini.toml` 的工作区里的 `.pini` 文件（例如 `~/src/pini-bootstrap/lsp/src/api/server.pini`），在 Neovim 中依次核对：
+
+```vim
+:set filetype?          " 应为 filetype=pini
+:checkhealth pini       " 完整环境不应出现 ERROR
+:lua =vim.lsp.get_clients({ bufnr = 0 })[1] ~= nil   " 应为 true，表示 pini_lsp 已附着
+:PiniRebuildIndex       " 先提示「索引开始」，完成后提示「索引完成：N 单元 / M 符号 / xx ms」
+```
+
+- 高亮与折叠不依赖 `pini-lsp`：即使 `pini-lsp` 未就位，打开 `.pini` 文件仍应有 tree-sitter 高亮与折叠，`:checkhealth pini` 会指明缺哪项及修复命令。
+- 悬停、定义、引用、补全、签名、工作区符号与语义诊断需要先完成一次 `:PiniRebuildIndex`；重建前除磁盘缓存可服务的工作区符号/定义/引用外会快速降级。
+- 在仓库内可用两套脚本自检（不依赖插件管理器）：
+  ```bash
+  cd ~/src/pini.nvim
+  bash scripts/smoke.sh          # 需 Neovim 与 tree-sitter CLI，同级的 tree-sitter-pini 会用来自建 parser
+  bash scripts/corpus_smoke.sh   # 另需 PINI_BOOTSTRAP_DIR、PINI_SWIFT_DIR 指向语料仓
+  ```
 
 ### 安装体检与故障排查
 
 `:checkhealth pini` 依次检查：Neovim 版本（0.13+）、`pini` parser 可加载性与合法样例解析、四类查询加载、`lsp/pini_lsp.lua` 与命令字段、`pini-lsp` 可执行文件、`PiniRebuildIndex`/`PiniSemanticTokens` 命令、语义高亮开关模块、Linux 监视根目录与失败记录、可选 `nvim-treesitter`。
 
-- 缺 parser：按报告提示在 `tree-sitter-pini` 执行 `tree-sitter build --output parser/pini.so` 并把该仓加入 `runtimepath`，或收录后 `:TSInstall pini`。
-- 缺查询：确认 `pini.nvim` 在 `runtimepath` 中且 `queries/pini/*.scm` 未被屏蔽。
-- 缺 `pini-lsp`：从 `pini-bootstrap` 构建并把 `.build/release/bin` 加入 `PATH`，或用 `vim.lsp.config('pini_lsp', { cmd = { ... } })` 指向绝对路径。
+- 缺 parser 或解析报 ERROR：确认 `tree-sitter` 版本为 0.27.3 后在 `tree-sitter-pini` 重新执行 `tree-sitter build --output parser/pini.so`；确认 `parser/pini.so` 位于 `runtimepath` 中（方式 A 检查语法仓是否加入 `runtimepath`，方式 B 检查 `site/parser/pini.so` 是否拷对）；收录后也可 `:TSInstall pini`。
+- 缺查询：确认 `pini.nvim` 在 `runtimepath` 中或位于 `site/pack/*/start/` 下，且 `queries/pini/*.scm` 未被屏蔽。
+- 缺 `pini-lsp` 或报不可执行：把安装前缀的 `bin/`（如 `~/.local/bin`）加入 `PATH`，或用 `vim.lsp.config('pini_lsp', { cmd = { ... } })` 指向绝对路径。
+- `pini-lsp` 启动即报找不到 `libPiniRuntime`：发布包与 `tools/install.sh` 都要求 `bin/`、`lib/` 与 `stdlib/` 同前缀落位，不要只拷贝可执行文件；重新解压发布包或重跑 `tools/install.sh`。
+- 打开 `.pini` 后没有高亮/折叠：先执行 `:set filetype?`，不是 `pini` 说明插件未进入 `runtimepath` 或 `ftdetect/pini.lua` 未加载。
+- 文件类型正确但未附着 `pini_lsp`：检查 `init.lua` 中是否执行 `vim.lsp.enable('pini_lsp')`，以及工作区根是否有 `pini.toml`；`cmd` 覆盖须写在 `vim.lsp.enable` 之前。
+- Neovim 版本低于 0.13：插件按 0.13 能力实现，需升级 Neovim。
 
 ### 语义高亮开关
 
