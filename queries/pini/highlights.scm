@@ -7,7 +7,7 @@
   "self" "own" "defer" "import" "export"
   "nil" "capture" "await" "wait" "unsafe" "test"
   "foreign" "detach" "pass" "using" "given" "unroll"
-  "weak" "as" "unreachable"
+  "weak" "as"
 ] @keyword
 
 (boolean_literal) @constant.builtin
