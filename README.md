@@ -139,6 +139,34 @@ vim.lsp.enable('pini_lsp')
   bash scripts/corpus_smoke.sh   # 另需 PINI_BOOTSTRAP_DIR、PINI_SWIFT_DIR 指向语料仓
   ```
 
+### 仅在工作区加载（不改全局配置）
+
+不想动全局 `init.lua` 时，用 Neovim 的 `exrc` 把配置限定在工作区目录树内：全局配置只需有 `vim.opt.exrc = true`（一行即可），在工作区根放一个 `.nvim.lua`。Neovim 从该目录或其任意子目录启动时会加载它，从目录树外启动则不加载任何 Pini 配置。
+
+```lua
+-- <工作区>/.nvim.lua：只在包含本文件的工作区树内生效
+local root = vim.fs.dirname(debug.getinfo(1, 'S').source:gsub('^@', ''))
+
+vim.opt.runtimepath:append(root .. '/pini.nvim')
+vim.opt.runtimepath:append(root .. '/tree-sitter-pini')
+
+require('pini').setup()
+vim.filetype.add({ extension = { pini = 'pini' } })
+
+vim.lsp.config('pini_lsp', {
+  cmd = { root .. '/pini-bootstrap/.build/release/bin/pini-lsp' },
+})
+vim.lsp.enable('pini_lsp')
+```
+
+- 按实际目录布局调整路径：仓库不在工作区根或 `pini-lsp` 装在 `~/.local/bin` 时改对应项；parser 已拷到 `site/parser/` 时可省去 `tree-sitter-pini` 的 `runtimepath` 行。
+- 显式执行 `require('pini').setup()` 与 `vim.filetype.add`，避免插件脚本加载顺序受全局插件管理器影响；插件自身加载后重复调用是幂等的。
+- `exrc` 只执行 `trust` 列表中的文件：首次打开时 Neovim 提示 `exrc: Found untrusted code`，查看 `.nvim.lua` 后执行 `:trust` 再重启即可（信任按文件内容哈希记录，改动 `.nvim.lua` 后需重新 `:trust`）。也可预先登记：
+  ```bash
+  nvim --headless -c "lua vim.secure.trust({ action = 'allow', path = '<工作区>/.nvim.lua' })" -c 'qa!'
+  ```
+- 会话内验证方式与第 5 步相同：`:set filetype?` 应为 `pini`，`:checkhealth pini` 无 ERROR，`:PiniRebuildIndex` 可完成索引。
+
 ### 安装体检与故障排查
 
 `:checkhealth pini` 依次检查：Neovim 版本（0.13+）、`pini` parser 可加载性与合法样例解析、四类查询加载、`lsp/pini_lsp.lua` 与命令字段、`pini-lsp` 可执行文件、`PiniRebuildIndex`/`PiniSemanticTokens` 命令、语义高亮开关模块、Linux 监视根目录与失败记录、可选 `nvim-treesitter`。
@@ -150,6 +178,21 @@ vim.lsp.enable('pini_lsp')
 - 打开 `.pini` 后没有高亮/折叠：先执行 `:set filetype?`，不是 `pini` 说明插件未进入 `runtimepath` 或 `ftdetect/pini.lua` 未加载。
 - 文件类型正确但未附着 `pini_lsp`：检查 `init.lua` 中是否执行 `vim.lsp.enable('pini_lsp')`，以及工作区根是否有 `pini.toml`；`cmd` 覆盖须写在 `vim.lsp.enable` 之前。
 - Neovim 版本低于 0.13：插件按 0.13 能力实现，需升级 Neovim。
+
+### 维护与卸载
+
+维护：
+
+- 文法或查询更新后：在 `tree-sitter-pini` 重编 parser（`tree-sitter build --output parser/pini.so`；用第 2 步方式 B 时再拷一次到 `site/parser/pini.so`），再重启 Neovim。`pini.nvim` 的查询随仓库更新，无需额外步骤。
+- `pini-lsp` 更新后：经源码构建的重跑 `tools/build.sh`（或 `tools/install.sh --prefix ...` 重新安装）；路径不变时配置无须改动，`pini-lsp --version` 可核对。工作区缓存 `.build/lsp-cache/` 按编译器源码摘要分版本，变化后会自动弃用并重建，无需手工清理。
+- 工作区 `.nvim.lua` 改动后需重新 `:trust`；工作区目录搬移或改名后需为新路径重新 `:trust`，旧记录可用 `:trust ++remove`（先打开该文件）或 `vim.secure.trust({ action = 'remove', path = '<路径>' })` 清理。只有手写死路径的配置才需要同步改路径（示例用 `debug.getinfo` 取根，无需改）。
+- 自检：`:checkhealth pini` 检查完整环境；`bash scripts/smoke.sh` 与 `bash scripts/corpus_smoke.sh` 运行仓库自带冒烟（后者需 `PINI_BOOTSTRAP_DIR`、`PINI_SWIFT_DIR`）。
+
+卸载：
+
+- 仅工作区方式：删除工作区根 `.nvim.lua`，移除其信任记录（`vim.secure.trust({ action = 'remove', path = '<工作区>/.nvim.lua' })`）；不再需要时可删工作区 `.build/lsp-cache/`。全局 `init.lua` 只留 `exrc` 开关，不影响其他工作区；再也不用 `exrc` 时再移除该行。
+- 全局手装方式：删 `init.lua` 中的两行 `runtimepath` 与 `vim.lsp.enable('pini_lsp')`（以及可选的 `vim.lsp.config` 覆盖），或删除 `site/pack/pini/start/` 下两个仓库；删除 parser（`tree-sitter-pini/parser/pini.so` 或 `site/parser/pini.so`）；删除 `pini-lsp` 安装前缀中的 `bin/pini-lsp`、`lib/libPiniRuntime*` 与 `stdlib/`（或直接删构建树 `.build/`）；曾把 `~/.local/bin` 加入 `PATH` 的可按个人习惯保留或移除。
+- 插件管理器方式：删除对应的插件规格文件并重载 Neovim。
 
 ### 语义高亮开关
 
