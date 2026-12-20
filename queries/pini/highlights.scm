@@ -6,7 +6,7 @@
   "try" "return" "break" "continue"
   "self" "own" "defer" "import" "export"
   "nil" "capture" "await" "wait" "unsafe" "test"
-  "foreign" "detach" "pass" "using" "unroll"
+  "foreign" "detach" "pass" "using" "given" "unroll"
   "weak" "as" "unreachable"
 ] @keyword
 
