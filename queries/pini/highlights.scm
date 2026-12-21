@@ -7,7 +7,7 @@
   "self" "own" "defer" "import" "export"
   "capture" "await" "wait" "unsafe" "test"
   "foreign" "detach" "using" "given" "unroll"
-  "weak" "as"
+  "weak" "as" "struct" "trait" "impl"
 ] @keyword
 
 (boolean_literal) @constant.builtin
@@ -35,6 +35,8 @@
 (enum_declaration name: [(identifier) (escaped_identifier)] @type)
 (trait_declaration name: [(identifier) (escaped_identifier)] @type)
 (impl_block name: [(identifier) (escaped_identifier)] @type)
+(impl_trait_list [(identifier) (escaped_identifier)] @type)
+(impl_constraint name: [(identifier) (escaped_identifier)] @type)
 
 ; 函数与调用
 (function_declaration name: [(identifier) (escaped_identifier)] @function)
