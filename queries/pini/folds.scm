@@ -1,24 +1,7 @@
-; 折叠区域：声明块、函数体、控制流块、实现块与连续注释。
+; 折叠区域：函数体与代码块（含分支、循环、用例、延后块等）及连续注释。
+; 函数、方法、复合类型与声明块不单独折叠，折叠不盖住声明头。
 [
-  (struct_declaration)
-  (object_declaration)
-  (enum_declaration)
-  (trait_declaration)
-  (impl_block)
-  (given_block)
-  (import_block)
-  (export_block)
-  (foreign_block)
-  (function_declaration)
-  (method_declaration)
-  (lambda_expression)
   (block)
-  (if_statement)
-  (while_statement)
-  (for_statement)
-  (match_statement)
-  (case_clause)
-  (unroll_statement)
 ] @fold
 
 ((comment)+ @fold)

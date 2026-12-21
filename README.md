@@ -7,7 +7,7 @@ Pini 语言的 Neovim 插件：`.pini` 文件类型识别、tree-sitter 高亮�
 | 路径 | 内容 |
 | --- | --- |
 | `ftdetect/pini.lua` | 把 `.pini` 注册为 `pini` 文件类型 |
-| `ftplugin/pini.lua` | 启用 tree-sitter 高亮与折叠，缩进复用 nvim-treesitter；缺 parser 时不抛错 |
+| `ftplugin/pini.lua` | 启用 tree-sitter 高亮与折叠、默认展开折叠层，缩进复用 nvim-treesitter；缺 parser 时不抛错 |
 | `plugin/pini.lua` | 插件加载入口，调用 `require('pini').setup()` |
 | `lsp/pini_lsp.lua` | `pini-lsp` 配置表，`vim.lsp.enable('pini_lsp')` 启用 |
 | `queries/pini/` | Neovim 查询：highlights、folds、indents、locals |
@@ -20,7 +20,7 @@ Pini 语言的 Neovim 插件：`.pini` 文件类型识别、tree-sitter 高亮�
 | `scripts/smoke.sh` | 快速冒烟：高亮、插件、索引交互、监视兜底、健康检查与缺 parser 正对照 |
 | `scripts/corpus_smoke.sh` | 语料级冒烟：不启动 LSP，遍历 413 个合法文件检查解析树与展示层 |
 
-`queries/pini/` 四类查询已就位：`highlights.scm` 覆盖关键字、类型、函数、字段、字面量、注释与运算符；`folds.scm` 覆盖声明块、函数体、控制流与连续注释；`indents.scm` 给出 `@indent.begin` / `@indent.end` / `@indent.dedent`；`locals.scm` 给出作用域、定义与引用捕获（实验特性）。
+`queries/pini/` 四类查询已就位：`highlights.scm` 覆盖关键字、类型、函数、字段、字面量、注释与运算符；`folds.scm` 只折叠代码块（函数体与分支、循环、用例等 `block`）与连续注释，不折叠函数、方法、复合类型与声明块，打开时默认展开（`foldlevel = 99`）；`indents.scm` 给出 `@indent.begin` / `@indent.end` / `@indent.dedent`；`locals.scm` 给出作用域、定义与引用捕获（实验特性）。
 
 ## 手动安装
 
