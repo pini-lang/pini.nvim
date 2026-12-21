@@ -5,13 +5,14 @@
   "while" "step" "for" "in"
   "try" "return" "break" "continue"
   "self" "own" "defer" "import" "export"
-  "nil" "capture" "await" "wait" "unsafe" "test"
-  "foreign" "detach" "pass" "using" "given" "unroll"
+  "capture" "await" "wait" "unsafe" "test"
+  "foreign" "detach" "using" "given" "unroll"
   "weak" "as"
 ] @keyword
 
 (boolean_literal) @constant.builtin
 (nil_literal) @constant.builtin
+(pass_statement) @keyword
 (self_expression) @variable.builtin
 
 ; 注释与文档注释
