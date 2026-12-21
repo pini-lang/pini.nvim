@@ -152,7 +152,7 @@ for _, item in ipairs({
   { 'type', 'I32' },
   { 'comment', '; 行注释' },
   { 'comment.documentation', '# 文档注释' },
-  { 'string.interpolation', '\\(值)' },
+  { 'string.interpolation', '${值}' },
 }) do
   local capture, expected = item[1], item[2]
   if not (texts[capture] and texts[capture][expected]) then
