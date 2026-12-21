@@ -104,10 +104,10 @@ local function check_lsp_config(h)
     h.warn('pini_lsp.filetypes 未包含 pini', '在 init.lua 覆盖 filetypes = { "pini" }')
   end
   local markers = type(cfg.root_markers) == 'table' and cfg.root_markers or {}
-  if vim.tbl_contains(markers, 'pini.toml') then
-    h.ok('pini_lsp.root_markers 含 pini.toml')
+  if type(cfg.root_dir) == 'function' or vim.tbl_contains(markers, 'pini.toml') then
+    h.ok('pini_lsp 根目录解析优先工作区清单 pini.toml')
   else
-    h.warn('pini_lsp.root_markers 未包含 pini.toml', '在 init.lua 覆盖 root_markers = { "pini.toml" }')
+    h.warn('pini_lsp 未声明 pini.toml 根目录解析', '在 init.lua 覆盖 root_markers = { "pini.toml" }')
   end
   local settings = type(cfg.settings) == 'table' and cfg.settings.pini or nil
   if type(settings) == 'table' then

@@ -38,6 +38,7 @@ echo "通过  配置一致性：lsp/pini_lsp.lua 与上游副本逐字一致"
 
 run_case highlight_smoke.lua
 run_case plugin_smoke.lua
+run_case root_dir_smoke.lua
 run_case rebuild_smoke.lua
 run_case watch_smoke.lua
 PINI_HEALTH_MODE=full nvim --headless -u NONE -l "$root/tests/health_smoke.lua" || exit 1

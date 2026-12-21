@@ -110,7 +110,7 @@ vim.lsp.enable('pini_lsp')
 
 - `plugin/pini.lua` 加载时会自动调用 `require('pini').setup()`，无需手工 setup；需要调整索引超时等选项时再在 `init.lua` 里调用 `require('pini').setup({ rebuild_timeout_ms = 600000 })`。
 - 用户覆盖配置用 `vim.lsp.config('pini_lsp', { ... })` 或 `after/lsp/pini_lsp.lua`，优先级高于插件的 `lsp/pini_lsp.lua`。
-- `pini-lsp` 的根目录标记是 `pini.toml`；未放在工作区内的单文件由服务端按独立文件通道处理。
+- `pini-lsp` 的根目录从文件向上最多八层查找：优先带 `[workspace]` 的 `pini.toml` 工作区根，找不到工作区时退回最近含 `pini.toml` 的包根；没有任何清单的独立文件以空根启动，由服务端按单文件通道处理。
 - 也可不写前两行 `runtimepath`，改把两个仓库放进 Neovim 原生包目录（启动时自动加载，仍需 `vim.lsp.enable('pini_lsp')`）：
   ```bash
   mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/pini/start"
