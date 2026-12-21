@@ -44,7 +44,7 @@ local checks = {
   { 'type', 'I32' },
   { 'comment', '; 行注释' },
   { 'comment.documentation', '# 文档注释' },
-  { 'string.interpolation', '\\(值)' },
+  { 'string.interpolation', '${值}' },
 }
 for _, item in ipairs(checks) do
   local capture, expected = item[1], item[2]
