@@ -22,7 +22,7 @@
 
 ## 文档条目
 
-`pini_lsp` 为 Pini 语言服务器，随 `pini-bootstrap` 提供（构建后把 `.build/release/bin` 加入 `PATH`）。根目录标记为 `pini.toml`。服务端缺省 `autoIndex = false`：打开、编辑只推语法诊断，语义索引经 `workspace/executeCommand` 的 `pini.rebuildIndex` 显式触发；`profile = true` 时回执携带刷新各阶段耗时。
+`pini_lsp` 为 Pini 语言服务器，随 `pini-bootstrap` 提供（构建后把 `.build/release/bin` 加入 `PATH`）。根目录从文件向上优先找带 `[workspace]` 的 `pini.toml`，找不到工作区时退回最近含 `pini.toml` 的包根。服务端缺省 `autoIndex = false`：打开、编辑只推语法诊断，语义索引经 `workspace/executeCommand` 的 `pini.rebuildIndex` 显式触发；`profile = true` 时回执携带刷新各阶段耗时。
 
 ## 查询维护边界
 

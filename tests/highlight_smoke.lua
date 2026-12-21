@@ -60,5 +60,30 @@ end
 if vim.treesitter.foldexpr(3) == '0' then
   fail('fold', '函数块未产出折叠层级')
 end
+if vim.wo.foldlevel ~= 99 or vim.fn.foldclosed(3) ~= -1 then
+  fail('fold-open', '默认应展开折叠，实得 foldlevel=' .. tostring(vim.wo.foldlevel))
+end
 
-print('通过  Neovim 高亮冒烟：关键字、类型、注释、插值捕获与四类查询可用')
+-- 复合类型声明不折叠：临时夹具里 struct 行应为 0 层，函数体行仍有折叠层级。
+local work = vim.uv.fs_realpath(vim.fn.tempname()) or vim.fn.tempname()
+vim.fn.mkdir(work, 'p')
+local decl_file = work .. '/decl.pini'
+vim.fn.writefile({
+  '(点)',
+  'x: I32 = 0',
+  'y: I32 = 0',
+  '',
+  '取值|func(点: 点,) -> (I32,):',
+  '    return 点.x',
+}, decl_file)
+vim.cmd('edit ' .. vim.fn.fnameescape(decl_file))
+local decl_buf = vim.api.nvim_get_current_buf()
+if vim.treesitter.foldexpr(1) ~= '0' or vim.treesitter.foldexpr(2) ~= '0' then
+  fail('fold-decl', '复合类型声明不应折叠，实得 ' .. tostring(vim.treesitter.foldexpr(1)))
+end
+if vim.treesitter.foldexpr(5) == '0' or vim.treesitter.foldexpr(6) == '0' then
+  fail('fold-code', '函数体代码块应可折叠')
+end
+vim.fn.delete(work, 'rf')
+
+print('通过  Neovim 高亮冒烟：关键字、类型、注释、插值捕获、折叠范围与默认展开')
