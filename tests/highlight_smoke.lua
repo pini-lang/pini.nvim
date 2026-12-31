@@ -84,6 +84,37 @@ end
 if vim.treesitter.foldexpr(5) == '0' or vim.treesitter.foldexpr(6) == '0' then
   fail('fold-code', '函数体代码块应可折叠')
 end
+
+-- @ 内建与类型值：@ 标点、内建名与 `Type` 内建类型各有着色捕获。
+local at_file = work .. '/at.pini'
+vim.fn.writefile({
+  '字段相等::func(T: Type, a: T,) -> (Bool,):',
+  '    unroll (名,) in @members(T):',
+  '        if @field(a, 名) != 0:',
+  '            return false',
+  '    return true',
+}, at_file)
+vim.cmd('edit ' .. vim.fn.fnameescape(at_file))
+local at_buf = vim.api.nvim_get_current_buf()
+local at_tree = vim.treesitter.get_parser(at_buf, 'pini'):parse()[1]
+local at_texts = {}
+for id, node in query:iter_captures(at_tree:root(), at_buf) do
+  local name = query.captures[id]
+  at_texts[name] = at_texts[name] or {}
+  at_texts[name][vim.treesitter.get_node_text(node, at_buf)] = true
+end
+local at_checks = {
+  { 'function.builtin', 'members' },
+  { 'function.builtin', 'field' },
+  { 'punctuation.special', '@' },
+  { 'type.builtin', 'Type' },
+}
+for _, item in ipairs(at_checks) do
+  local capture, expected = item[1], item[2]
+  if not (at_texts[capture] and at_texts[capture][expected]) then
+    fail('highlight-at-' .. capture, '未捕获 ' .. expected)
+  end
+end
 vim.fn.delete(work, 'rf')
 
-print('通过  Neovim 高亮冒烟：关键字、类型、注释、插值捕获、折叠范围与默认展开')
+print('通过  Neovim 高亮冒烟：关键字、类型、注释、插值捕获、@ 内建、折叠范围与默认展开')
