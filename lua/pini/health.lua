@@ -35,7 +35,7 @@ local function check_parser(h)
   end
   local pcall_ok, parser = pcall(
     vim.treesitter.get_string_parser,
-    'f|func(x: I32,) -> ():\n    let a: I32 = x\n    return\n',
+    'f::func(x: I32,) -> ():\n    let a: I32 = x\n    return\n',
     'pini'
   )
   if not pcall_ok then

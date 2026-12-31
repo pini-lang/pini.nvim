@@ -73,7 +73,7 @@ vim.fn.writefile({
   'x: I32 = 0',
   'y: I32 = 0',
   '',
-  '取值|func(点: 点,) -> (I32,):',
+  '取值::func(点: 点,) -> (I32,):',
   '    return 点.x',
 }, decl_file)
 vim.cmd('edit ' .. vim.fn.fnameescape(decl_file))
