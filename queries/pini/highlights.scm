@@ -45,6 +45,12 @@
 (call_expression function: (member_expression property: [(identifier) (escaped_identifier)] @function.call))
 (generic_expression name: [(identifier) (escaped_identifier)] @function.call)
 
+; @ 内建与类型值
+(at_builtin "@" @punctuation.special)
+(at_builtin name: [(identifier) (escaped_identifier)] @function.builtin)
+((type_identifier) @type.builtin
+  (#eq? @type.builtin "Type"))
+
 ; 字段、参数、变量与绑定
 (field_declaration name: [(identifier) (escaped_identifier)] @property)
 (member_expression property: [(identifier) (escaped_identifier)] @property)
