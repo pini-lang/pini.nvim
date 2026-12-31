@@ -54,7 +54,7 @@ end
 
 -- 错误恢复正对照：故意写坏语法，解析树必须出现 ERROR/MISSING，否则冒烟判失败。
 local negative = vim.api.nvim_create_buf(false, true)
-vim.api.nvim_buf_set_lines(negative, 0, -1, false, { 'f|func() -> ():', '    @@@' })
+vim.api.nvim_buf_set_lines(negative, 0, -1, false, { 'f::func() -> ():', '    @@@' })
 local neg_ok, neg_parser = pcall(vim.treesitter.get_parser, negative, 'pini')
 if not neg_ok or neg_parser == nil then
   fail('parser', '解析器不可用：' .. tostring(neg_parser))
